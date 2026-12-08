@@ -2,12 +2,13 @@
 
 import os
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
-from app.config import DatabaseSettings, Environment, Settings
+from app.config import DatabaseSettings, Environment, PatientDocumentSettings, Settings
 from app.main import create_app
 from app.shared.persistence import DatabaseRuntime
 
@@ -99,3 +100,120 @@ async def test_account_http_lifecycle_and_cross_account_isolation(
         response.headers["cache-control"] == "no-store"
         for response in (first, second, first_me, second_me, logout, closed, login)
     )
+
+
+async def test_delete_account_purges_all_user_data_and_uploaded_files(
+    database_runtime: DatabaseRuntime, tmp_path: Path
+) -> None:
+    docs_root = tmp_path / "docs"
+    application = create_app(
+        Settings(
+            environment=Environment.TEST,
+            patient_documents=PatientDocumentSettings(enabled=True, root=docs_root),
+            _env_file=None,
+        ),
+        database=database_runtime,
+    )
+    doomed_password = "correct horse battery staple"
+    transport = ASGITransport(app=application)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        doomed_reg = await client.post(
+            "/api/v1/accounts/register",
+            json={
+                "email": "doomed@example.com",
+                "password": doomed_password,
+                "preferred_language": "en",
+            },
+        )
+        survivor_reg = await client.post(
+            "/api/v1/accounts/register",
+            json={
+                "email": "survivor@example.com",
+                "password": "another correct horse password",
+            },
+        )
+        assert doomed_reg.status_code == 201
+        assert survivor_reg.status_code == 201
+        doomed_bearer = {"Authorization": f"Bearer {doomed_reg.json()['session_token']}"}
+        survivor_bearer = {"Authorization": f"Bearer {survivor_reg.json()['session_token']}"}
+
+        doomed_me = await client.get("/api/v1/accounts/me", headers=doomed_bearer)
+        doomed_pid = doomed_me.json()["patient_id"]
+
+        fact_res = await client.post(
+            f"/api/v1/patients/{doomed_pid}/facts",
+            headers=doomed_bearer,
+            json={
+                "fact_type": "PROBLEM",
+                "label": "Dust sensitivity",
+                "status": "ACTIVE",
+            },
+        )
+        assert fact_res.status_code == 201
+        fact_id = fact_res.json()["fact_id"]
+
+        supersede_res = await client.post(
+            f"/api/v1/patients/{doomed_pid}/facts/{fact_id}/supersede",
+            headers=doomed_bearer,
+            json={
+                "expected_current_id": fact_id,
+                "replacement": {
+                    "fact_type": "PROBLEM",
+                    "label": "Seasonal allergic rhinitis",
+                    "status": "ACTIVE",
+                },
+            },
+        )
+        assert supersede_res.status_code == 200
+
+        upload_res = await client.post(
+            f"/api/v1/patients/{doomed_pid}/documents",
+            headers=doomed_bearer,
+            files={"file": ("report.pdf", b"%PDF-1.7\npatient report\n", "application/pdf")},
+        )
+        assert upload_res.status_code == 201
+        assert len(list(docs_root.rglob("*"))) >= 1
+
+        wrong_del = await client.post(
+            "/api/v1/accounts/delete",
+            headers=doomed_bearer,
+            json={"password": "wrong password attempt"},
+        )
+        assert wrong_del.status_code == 403
+        still_alive = await client.get("/api/v1/accounts/me", headers=doomed_bearer)
+        assert still_alive.status_code == 200
+
+        deleted = await client.post(
+            "/api/v1/accounts/delete",
+            headers=doomed_bearer,
+            json={"password": doomed_password},
+        )
+        assert deleted.status_code == 204
+        assert deleted.headers["cache-control"] == "no-store"
+
+        after_me = await client.get("/api/v1/accounts/me", headers=doomed_bearer)
+        assert after_me.status_code == 401
+        after_login = await client.post(
+            "/api/v1/accounts/login",
+            json={"email": "doomed@example.com", "password": doomed_password},
+        )
+        assert after_login.status_code == 401
+        survivor_me = await client.get("/api/v1/accounts/me", headers=survivor_bearer)
+        assert survivor_me.status_code == 200
+
+    assert [path for path in docs_root.rglob("*") if path.is_file()] == []
+    async with database_runtime.transaction() as session:
+        counts = await session.execute(
+            text(
+                "SELECT "
+                "(SELECT count(*) FROM patient_accounts), "
+                "(SELECT count(*) FROM patients), "
+                "(SELECT count(*) FROM clinical_facts), "
+                "(SELECT count(*) FROM patient_documents)"
+            )
+        )
+        accounts_left, patients_left, facts_left, docs_left = counts.one()
+    assert accounts_left == 1
+    assert patients_left == 1
+    assert facts_left == 0
+    assert docs_left == 0

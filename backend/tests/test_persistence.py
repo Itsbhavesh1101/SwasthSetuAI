@@ -57,6 +57,18 @@ def test_metadata_contains_registered_tables_through_p7a() -> None:
         "questionnaire_instances",
         PatientAccountRecord.__tablename__,
         PatientDocumentRecord.__tablename__,
+        "fitness_profiles",
+        "fitness_entries",
+        "fitness_meal_plans",
+        "fitness_meals",
+        "fitness_grocery_items",
+        "fitness_meal_photos",
+        "doctor_diseases",
+        "doctor_symptoms",
+        "doctor_disease_symptoms",
+        "doctor_symptom_parts",
+        "doctor_assessment_logs",
+        "ayurvedic_upchar_guides",
     }
     assert Base.metadata.naming_convention == NAMING_CONVENTION
 

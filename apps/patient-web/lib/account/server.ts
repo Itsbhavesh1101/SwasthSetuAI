@@ -210,3 +210,54 @@ export async function logoutAccount(request: NextRequest) {
     return safeError(502, "Sign out could not be completed.");
   return clear(request, response({ state: "ANONYMOUS" }));
 }
+
+export async function deleteAccount(request: NextRequest) {
+  const failure = validateMutationOrigin(request);
+  if (failure)
+    return response({ error: { code: failure.code, message: failure.message } }, failure.status);
+  const current = credentials(request);
+  if (!current) return clear(request, safeError(401, "Sign in again to delete your account."));
+
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return safeError(400, "Enter your current password to delete your account.");
+  }
+  if (
+    !record(rawBody) ||
+    typeof rawBody.password !== "string" ||
+    !rawBody.password.trim() ||
+    rawBody.password.length > 128
+  ) {
+    return safeError(400, "Enter your current password to delete your account.");
+  }
+
+  const result = await backend("/api/v1/accounts/delete", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${current.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ password: rawBody.password }),
+  });
+  if (!result) return safeError(503, "Account deletion could not be completed right now.");
+  if (result.status === 401) {
+    return clear(request, safeError(401, "Your session expired. Sign in again to continue."));
+  }
+  if (result.status === 403 || result.status === 422) {
+    return response(
+      {
+        error: {
+          code: "INVALID_PASSWORD",
+          message: "Incorrect password. Your account has not been deleted.",
+        },
+      },
+      403,
+    );
+  }
+  if (!result.ok) {
+    return safeError(502, "Account deletion could not be completed.");
+  }
+  return clear(request, response({ state: "ANONYMOUS", deleted: true }));
+}

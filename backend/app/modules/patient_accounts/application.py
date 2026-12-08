@@ -1,6 +1,7 @@
 """Atomic patient registration, login, and account-session authentication."""
 
 from collections.abc import Callable
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 
 from app.config import PatientAccountSettings
@@ -8,6 +9,7 @@ from app.modules.identity.domain import Actor, ActorStatus, ActorType, RoleCode
 from app.modules.patient_accounts.contracts import (
     AccountActorRepository,
     AccountAlreadyExistsError,
+    AccountDataPurger,
     AccountPatientRepository,
     AccountSession,
     AccountSessionRepository,
@@ -30,6 +32,13 @@ from app.modules.sessions.domain import Session, SessionStatus, SessionType
 from app.shared.errors import ApplicationError, DependencyError, ErrorCode
 from app.shared.persistence import DatabaseRuntime
 from app.shared.security import ActorContext
+from app.shared.storage import (
+    InvalidObjectKeyError,
+    ObjectKey,
+    ObjectNotFoundError,
+    ObjectStorageError,
+    ObjectStoragePort,
+)
 from app.shared.types import OpaqueId, utc_now
 
 type Clock = Callable[[], datetime]
@@ -51,6 +60,8 @@ class PatientAccountService:
         passwords: PasswordHasher,
         clock: Clock = utc_now,
         token_factory: TokenFactory = generate_session_token,
+        purger: AccountDataPurger | None = None,
+        object_storage: ObjectStoragePort | None = None,
     ) -> None:
         self._database = database
         self._settings = settings
@@ -64,6 +75,8 @@ class PatientAccountService:
         )
         self._clock = clock
         self._token_factory = token_factory
+        self._purger = purger
+        self._object_storage = object_storage
 
     async def register(self, command: RegisterPatient) -> AccountSession:
         database = self._require_database()
@@ -213,6 +226,51 @@ class PatientAccountService:
             session = self._sessions.to_domain(record)
             self._ensure_session(session, now)
             self._sessions.close(record, closed_at=now)
+
+    async def delete_account(self, token: str, password: str) -> None:
+        database = self._require_database()
+        if self._purger is None:
+            raise DependencyError(
+                code=ErrorCode.DEPENDENCY_UNAVAILABLE,
+                message="Account deletion is temporarily unavailable.",
+            )
+        account, _, _ = await self._resolve_authenticated(token)
+        try:
+            candidate_password = RawPassword(password)
+        except ValueError as exc:
+            raise ApplicationError(
+                code=ErrorCode.AUTHORIZATION_DENIED,
+                message="Current password is incorrect.",
+                cause=exc,
+            ) from exc
+        if not self._passwords.verify(candidate_password, account.password_digest):
+            raise ApplicationError(
+                code=ErrorCode.AUTHORIZATION_DENIED,
+                message="Current password is incorrect.",
+            )
+        now = self._now()
+        object_keys: tuple[str, ...] = ()
+        async with database.transaction() as transaction:
+            session_record = await self._sessions.get_by_token_hash(
+                transaction, hash_session_token(token), for_update=True
+            )
+            if session_record is None:
+                raise self._authentication_required()
+            session = self._sessions.to_domain(session_record)
+            self._ensure_session(session, now)
+            locked_account = await self._accounts.get_by_actor(transaction, account.actor_id)
+            if locked_account is None or locked_account.status is not AccountStatus.ACTIVE:
+                raise self._authentication_required()
+            object_keys = await self._purger.purge_account_data(
+                transaction,
+                account_id=locked_account.account_id,
+                actor_id=locked_account.actor_id,
+                patient_id=locked_account.patient_id,
+            )
+        if self._object_storage is not None and object_keys:
+            for raw_key in object_keys:
+                with suppress(InvalidObjectKeyError, ObjectNotFoundError, ObjectStorageError):
+                    await self._object_storage.delete(ObjectKey(raw_key))
 
     async def _resolve_authenticated(self, token: str) -> tuple[PatientAccount, Session, Actor]:
         database = self._require_database()

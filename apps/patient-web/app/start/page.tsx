@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Start" };
 
 export default function StartPage() {
   return (
-    <div className="page-stack page-stack--narrow">
+    <div className="page-stack page-stack--narrow plate-rise">
       <PageHeader
         eyebrow="Private onboarding"
         title="Begin privately, at your pace"
@@ -21,7 +21,7 @@ export default function StartPage() {
           SwasthyaSetu is not an emergency service. Use the urgent-help page if you may be unsafe.
         </p>
       </StatusBanner>
-      <div className="hero-actions">
+      <div className="hero-actions flex flex-wrap gap-3">
         <ActionLink href="/language">Continue</ActionLink>
         <ActionLink href="/urgent-help" variant="critical">
           Urgent help

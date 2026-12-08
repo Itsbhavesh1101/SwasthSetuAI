@@ -66,6 +66,22 @@ Patient document storage is enabled for the local backend and uses the dedicated
 `swasthyasetu-local-patient-documents` volume. Gemini guidance remains disabled unless the ignored
 `.env` sets `GEMINI_ENABLED=true`, `GEMINI_API_KEY`, and `GEMINI_MODEL`. Never commit a real key.
 
+## Run the full stack + shareable public link with Docker
+
+`infra/docker/patient-web.Dockerfile` and `deployments/local/compose.share.yaml` extend `compose.yaml` to containerize `patient-web` (on port `3100`) and optionally expose it via Cloudflare Quick Tunnel (`--profile tunnel`):
+
+```powershell
+# 1. Start PostgreSQL, FastAPI backend, patient-web container, and Cloudflare tunnel
+docker compose --env-file deployments/local/.env -f deployments/local/compose.yaml -f deployments/local/compose.share.yaml --profile tunnel up -d --build
+
+# 2. Read the assigned https://*.trycloudflare.com URL from tunnel logs
+docker compose --env-file deployments/local/.env -f deployments/local/compose.yaml -f deployments/local/compose.share.yaml logs cloudflared
+
+# 3. Set SWASTHYASETU_PUBLIC_ORIGIN to that exact https://...trycloudflare.com URL in deployments/local/.env (or env) and recreate patient-web so CSRF origin verification accepts the public HTTPS host:
+$env:SWASTHYASETU_PUBLIC_ORIGIN = "https://your-assigned-subdomain.trycloudflare.com"
+docker compose --env-file deployments/local/.env -f deployments/local/compose.yaml -f deployments/local/compose.share.yaml up -d patient-web
+```
+
 ## Stop or reset
 
 Stop containers while preserving the PostgreSQL volume:

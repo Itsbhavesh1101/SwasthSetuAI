@@ -23,6 +23,7 @@ from app.modules.patients.domain import Patient
 from app.modules.sessions.domain import Session, SessionStatus, SessionType
 from app.shared.errors import ApplicationError, ErrorCode
 from app.shared.persistence import DatabaseRuntime
+from app.shared.storage import ObjectStoragePort
 from app.shared.types import OpaqueId
 
 NOW = datetime(2026, 11, 3, 10, tzinfo=UTC)
@@ -335,3 +336,89 @@ async def test_unknown_and_wrong_password_fail_with_the_same_generic_error() -> 
     assert all("email" not in error.message.casefold() for error in errors)
     assert passwords.hash_calls == hash_calls_before_login
     assert passwords.verify_calls == 2
+
+
+class _FakePurger:
+    def __init__(self, keys: tuple[str, ...] = ()) -> None:
+        self.calls: list[tuple[OpaqueId, OpaqueId, OpaqueId]] = []
+        self._keys = keys
+
+    async def purge_account_data(
+        self,
+        session: AsyncSession,
+        *,
+        account_id: OpaqueId,
+        actor_id: OpaqueId,
+        patient_id: OpaqueId,
+    ) -> tuple[str, ...]:
+        self.calls.append((account_id, actor_id, patient_id))
+        return self._keys
+
+
+class _FakeObjectStorage:
+    def __init__(self) -> None:
+        self.deleted_keys: list[str] = []
+
+    async def put_bytes(self, key: object, data: object, *, overwrite: bool = False) -> object:
+        raise NotImplementedError
+
+    async def get_bytes(self, key: object) -> bytes:
+        raise NotImplementedError
+
+    async def exists(self, key: object) -> bool:
+        return False
+
+    async def delete(self, key: object) -> None:
+        self.deleted_keys.append(str(key))
+
+
+async def test_delete_account_verifies_password_and_purges_data_and_objects() -> None:
+    database = FakeDatabase()
+    purger = _FakePurger(keys=("patients/doc-1.pdf", "patients/photo-1.jpg"))
+    storage = _FakeObjectStorage()
+    accounts = FakeAccounts()
+    actors = FakeActors()
+    patients = FakePatients()
+    sessions = FakeSessions()
+    passwords = FakePasswords()
+    service = PatientAccountService(
+        database=cast(DatabaseRuntime, database),
+        settings=PatientAccountSettings(authenticated_ttl_minutes=720),
+        accounts=accounts,
+        actors=actors,
+        patients=patients,
+        sessions=sessions,
+        passwords=passwords,
+        clock=lambda: NOW,
+        token_factory=lambda: "opaque-account-session-token",
+        purger=purger,
+        object_storage=cast(ObjectStoragePort, storage),
+    )
+    registered = await service.register(
+        RegisterPatient(
+            email=EmailAddress("patient@example.com"),
+            password=RawPassword("correct horse battery staple"),
+        )
+    )
+
+    with pytest.raises(ApplicationError) as short_err:
+        await service.delete_account(registered.session_token, "short")
+    assert short_err.value.code is ErrorCode.AUTHORIZATION_DENIED
+    assert purger.calls == []
+    assert storage.deleted_keys == []
+
+    with pytest.raises(ApplicationError) as wrong_err:
+        await service.delete_account(registered.session_token, "a different secure password")
+    assert wrong_err.value.code is ErrorCode.AUTHORIZATION_DENIED
+    assert purger.calls == []
+    assert storage.deleted_keys == []
+
+    await service.delete_account(registered.session_token, "correct horse battery staple")
+    assert purger.calls == [
+        (
+            registered.account.account_id,
+            registered.account.actor_id,
+            registered.account.patient_id,
+        )
+    ]
+    assert storage.deleted_keys == ["patients/doc-1.pdf", "patients/photo-1.jpg"]

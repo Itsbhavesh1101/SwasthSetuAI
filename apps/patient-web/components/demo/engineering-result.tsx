@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import type { EngineeringDemoResult } from "../../lib/demo/contracts";
+import { cn } from "../../lib/ui/utils";
+import { PLATE_PRIMARY_BUTTON, PLATE_SECONDARY_BUTTON } from "../ui-primitives";
 
 export function EngineeringResult({ intakeId }: Readonly<{ intakeId: string }>) {
   const [result, setResult] = useState<EngineeringDemoResult | null>(null);
@@ -29,11 +31,17 @@ export function EngineeringResult({ intakeId }: Readonly<{ intakeId: string }>) 
 
   if (error)
     return (
-      <section className="state-panel" role="alert">
-        <div>
-          <h1>Preview unavailable</h1>
-          <p>{error}</p>
-          <Link className="action-link action-link--primary" href={`/intake/${intakeId}/review`}>
+      <section
+        className="state-panel space-y-2 rounded-3xl bg-card p-6 shadow-xs ring-1 ring-border/70"
+        role="alert"
+      >
+        <div className="space-y-3">
+          <h1 className="font-display-sn text-2xl font-bold">Preview unavailable</h1>
+          <p className="text-sm text-muted-foreground">{error}</p>
+          <Link
+            className={cn("action-link action-link--primary", PLATE_PRIMARY_BUTTON, "w-fit")}
+            href={`/intake/${intakeId}/review`}
+          >
             Return to intake
           </Link>
         </div>
@@ -42,26 +50,42 @@ export function EngineeringResult({ intakeId }: Readonly<{ intakeId: string }>) 
   if (!result) return <p role="status">Building the offline synthetic preview…</p>;
   if (result.status === "ABSTAINED")
     return (
-      <div className="page-stack page-stack--narrow">
-        <header className="page-header">
-          <p className="eyebrow">Engineering-only demo</p>
-          <h1>No fixture matched</h1>
-          <p>{result.notice}</p>
+      <div className="page-stack page-stack--narrow plate-rise">
+        <header className="page-header space-y-2">
+          <p className="eyebrow font-mono text-[11px] font-medium tracking-[0.12em] text-emerald-700 uppercase dark:text-emerald-400">
+            Engineering-only demo
+          </p>
+          <h1 className="font-display-sn text-3xl font-extrabold tracking-tight">
+            No fixture matched
+          </h1>
+          <p className="text-sm text-muted-foreground">{result.notice}</p>
         </header>
-        <Link className="action-link action-link--primary" href={`/intake/${intakeId}/review`}>
+        <Link
+          className={cn("action-link action-link--primary", PLATE_PRIMARY_BUTTON, "w-fit")}
+          href={`/intake/${intakeId}/review`}
+        >
           Return to intake
         </Link>
       </div>
     );
   return (
-    <div className="page-stack page-stack--narrow">
-      <header className="page-header">
-        <p className="eyebrow">P8–P10 offline synthetic path</p>
-        <h1>Synthetic result preview</h1>
-        <p>{result.notice}</p>
+    <div className="page-stack page-stack--narrow plate-rise">
+      <header className="page-header space-y-2">
+        <p className="eyebrow font-mono text-[11px] font-medium tracking-[0.12em] text-emerald-700 uppercase dark:text-emerald-400">
+          P8–P10 offline synthetic path
+        </p>
+        <h1 className="font-display-sn text-3xl font-extrabold tracking-tight">
+          Synthetic result preview
+        </h1>
+        <p className="text-sm text-muted-foreground">{result.notice}</p>
       </header>
-      <section className="content-card" aria-labelledby="extraction-heading">
-        <h2 id="extraction-heading">Deterministic extraction</h2>
+      <section
+        aria-labelledby="extraction-heading"
+        className="content-card space-y-3 rounded-3xl bg-card p-6 shadow-xs ring-1 ring-border/70"
+      >
+        <h2 className="font-display-sn text-lg font-bold" id="extraction-heading">
+          Deterministic extraction
+        </h2>
         <dl className="review-list">
           <div>
             <dt>Fixture label</dt>
@@ -73,16 +97,21 @@ export function EngineeringResult({ intakeId }: Readonly<{ intakeId: string }>) 
           </div>
         </dl>
       </section>
-      <section className="content-card" aria-labelledby="safety-heading">
-        <h2 id="safety-heading">Synthetic safety mechanics</h2>
-        <p>
+      <section
+        aria-labelledby="safety-heading"
+        className="content-card space-y-3 rounded-3xl bg-card p-6 shadow-xs ring-1 ring-border/70"
+      >
+        <h2 className="font-display-sn text-lg font-bold" id="safety-heading">
+          Synthetic safety mechanics
+        </h2>
+        <p className="text-sm text-muted-foreground">
           <strong>Not a medical assessment.</strong> These are engineering tokens only.
         </p>
         <dl className="review-list">
           <div>
             <dt>Route token</dt>
             <dd>
-              <code>{result.safety_decision?.route}</code>
+              <code className="font-mono text-xs">{result.safety_decision?.route}</code>
             </dd>
           </div>
           <div>
@@ -91,16 +120,27 @@ export function EngineeringResult({ intakeId }: Readonly<{ intakeId: string }>) 
           </div>
         </dl>
       </section>
-      <section className="content-card" aria-labelledby="summary-heading">
-        <h2 id="summary-heading">Source-backed draft</h2>
-        <p>Patient-reported source · unverified · clinician review required before any use.</p>
+      <section
+        aria-labelledby="summary-heading"
+        className="content-card space-y-3 rounded-3xl bg-card p-6 shadow-xs ring-1 ring-border/70"
+      >
+        <h2 className="font-display-sn text-lg font-bold" id="summary-heading">
+          Source-backed draft
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Patient-reported source &middot; unverified &middot; clinician review required before any
+          use.
+        </p>
         {result.summary_sections.map((section) => (
-          <p key={section.section_id}>
+          <p className="text-sm text-foreground" key={section.section_id}>
             <strong>{section.section_id.replaceAll("_", " ")}:</strong> Synthetic pain
           </p>
         ))}
       </section>
-      <Link className="action-link action-link--secondary" href={`/intake/${intakeId}/review`}>
+      <Link
+        className={cn("action-link action-link--secondary", PLATE_SECONDARY_BUTTON, "w-fit")}
+        href={`/intake/${intakeId}/review`}
+      >
         Return to intake
       </Link>
     </div>

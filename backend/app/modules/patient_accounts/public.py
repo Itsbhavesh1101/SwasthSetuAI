@@ -5,7 +5,8 @@ from datetime import datetime
 
 from fastapi import APIRouter
 
-from app.config import PatientAccountSettings
+from app.adapters.storage import LocalFilesystemObjectStorage
+from app.config import PatientAccountSettings, PatientDocumentSettings
 from app.modules.identity.infrastructure import PostgresActorRepository
 from app.modules.patient_accounts.api import build_patient_accounts_router
 from app.modules.patient_accounts.application import PatientAccountService
@@ -23,6 +24,7 @@ from app.modules.patient_accounts.domain import (
 )
 from app.modules.patient_accounts.infrastructure import PostgresPatientAccountRepository
 from app.modules.patient_accounts.passwords import Argon2PasswordHasher
+from app.modules.patient_accounts.purge import PostgresAccountDataPurger
 from app.modules.patients.infrastructure import PostgresPatientRepository
 from app.modules.sessions.infrastructure import PostgresSessionRepository
 from app.shared.capabilities import CapabilityIdentifier, CapabilityKey
@@ -62,8 +64,16 @@ def build_patient_account_service(
     *,
     database: DatabaseRuntime | None,
     settings: PatientAccountSettings,
+    document_settings: PatientDocumentSettings | None = None,
     clock: Callable[[], datetime] | None = None,
 ) -> PatientAccountService:
+    object_storage = (
+        LocalFilesystemObjectStorage(document_settings.root)
+        if document_settings is not None
+        and document_settings.enabled
+        and document_settings.root is not None
+        else None
+    )
     return PatientAccountService(
         database=database,
         settings=settings,
@@ -73,6 +83,8 @@ def build_patient_account_service(
         sessions=PostgresSessionRepository(),
         passwords=Argon2PasswordHasher(),
         clock=utc_now if clock is None else clock,
+        purger=PostgresAccountDataPurger(),
+        object_storage=object_storage,
     )
 
 

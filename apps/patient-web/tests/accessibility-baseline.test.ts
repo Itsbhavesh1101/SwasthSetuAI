@@ -34,7 +34,7 @@ function contrast(first: string, second: string): number {
 }
 
 describe("P6-C deterministic accessibility baseline", () => {
-  it("uses the approved patient indigo palette", () => {
+  it("uses the Acara Plate emerald and airy neutral palette", () => {
     expect([
       cssVariable("--patient-canvas"),
       cssVariable("--patient-sidebar"),
@@ -43,16 +43,16 @@ describe("P6-C deterministic accessibility baseline", () => {
       cssVariable("--patient-primary"),
       cssVariable("--patient-muted"),
       cssVariable("--patient-text"),
-    ]).toEqual(["#12141F", "#232739", "#383E5C", "#4F5580", "#7B81A8", "#AFB4CE", "#E4E6F0"]);
+    ]).toEqual(["#F9FAFB", "#FAFAFA", "#FFFFFF", "#ECFDF5", "#047857", "#4B5563", "#111827"]);
   });
 
   it.each([
     ["main text on canvas", "--patient-text", "--patient-canvas", 4.5],
     ["main text on surface", "--patient-text", "--patient-surface", 4.5],
     ["muted text on sidebar", "--patient-muted", "--patient-sidebar", 4.5],
-    ["primary button", "--patient-canvas", "--patient-primary", 4.5],
-    ["critical button", "#ffffff", "#a52a2a", 4.5],
-    ["focus indicator", "--patient-text", "--patient-surface-strong", 3],
+    ["primary button", "#ffffff", "--patient-primary", 4.5],
+    ["critical button", "#ffffff", "#dc2626", 4.5],
+    ["focus indicator", "--patient-focus", "--patient-surface", 3],
     ["disabled control", "#5c665f", "#e6eae7", 4.5],
   ])("passes contrast for %s", (_label, foreground, background, minimum) => {
     const foregroundColor = foreground.startsWith("--") ? cssVariable(foreground) : foreground;
@@ -65,7 +65,7 @@ describe("P6-C deterministic accessibility baseline", () => {
     expect(styles).toContain("@media (prefers-reduced-motion: reduce)");
     expect(styles).toContain("@media (forced-colors: active)");
     expect(styles).toContain(":focus-visible");
-    expect(styles).toContain("outline-color: Highlight");
+    expect(styles).toContain("outline: 2px solid Highlight");
     expect(styles).toContain(".agreement-control");
     expect(styles).toContain(".choice-card");
   });

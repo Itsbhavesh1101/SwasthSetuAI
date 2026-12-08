@@ -128,6 +128,7 @@ def test_default_application_registers_sessions_and_seals_capabilities() -> None
         "clinical_intake",
         "consent",
         "encounters",
+        "fitness_tracker",
         "identity",
         "patient_accounts",
         "patient_documents",
@@ -135,6 +136,7 @@ def test_default_application_registers_sessions_and_seals_capabilities() -> None
         "provenance",
         "self_care",
         "sessions",
+        "symptom_checker",
     )
     assert application.state.module_registry.is_sealed is True
     assert application.state.capability_registry.is_sealed is True

@@ -16,6 +16,11 @@ it("shows every supported history category and an actionable empty state", async
   );
   render(<HistoryPage />);
   expect(await screen.findByText(/no history entries yet/i)).toBeVisible();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: /add first entry/i }));
+  expect(screen.getByRole("dialog", { name: /add history entry/i })).toBeVisible();
+
   const category = screen.getByLabelText(/category/i);
   for (const [value, field] of [
     ["PROBLEM", /condition name/i],
@@ -30,19 +35,41 @@ it("shows every supported history category and an actionable empty state", async
   }
 });
 
-it("submits a patient entry and reloads the authoritative list", async () => {
+it("submits a patient entry from the modal and reloads the authoritative list", async () => {
   const user = userEvent.setup();
   const fetchSpy = vi
     .fn()
     .mockResolvedValueOnce(Response.json({ state: "AUTHENTICATED", items: [] }))
     .mockResolvedValueOnce(Response.json({ state: "AUTHENTICATED", item: {} }, { status: 201 }))
-    .mockResolvedValueOnce(Response.json({ state: "AUTHENTICATED", items: [] }));
+    .mockResolvedValueOnce(
+      Response.json({
+        state: "AUTHENTICATED",
+        items: [
+          {
+            factId,
+            factType: "PROBLEM",
+            label: "Synthetic migraine",
+            status: "ACTIVE",
+            effectiveTime: null,
+            recordedAt: "2026-11-03T13:00:00Z",
+            verificationState: "PATIENT_CONFIRMED",
+            supersededByFactId: null,
+          },
+        ],
+      }),
+    );
   vi.stubGlobal("fetch", fetchSpy);
   render(<HistoryPage />);
   await screen.findByText(/no history entries yet/i);
+  await user.click(screen.getByRole("button", { name: /^add entry$/i }));
   await user.type(screen.getByLabelText(/condition name/i), "Synthetic migraine");
-  await user.click(screen.getByRole("button", { name: /add entry/i }));
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: /^add entry$/i }),
+  );
   expect(await screen.findByText(/entry has been added/i)).toBeVisible();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(await screen.findByText("Synthetic migraine")).toBeVisible();
+  expect(screen.getByText("Added by you")).toBeVisible();
   expect(JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body))).toEqual({
     fact_type: "PROBLEM",
     label: "Synthetic migraine",
@@ -50,7 +77,7 @@ it("submits a patient entry and reloads the authoritative list", async () => {
   });
 });
 
-it("starts a correction for the current entry and never offers correction on old versions", async () => {
+it("starts a correction for the current entry and hides superseded versions until toggled", async () => {
   const user = userEvent.setup();
   vi.stubGlobal(
     "fetch",
@@ -84,11 +111,15 @@ it("starts a correction for the current entry and never offers correction on old
   );
   render(<HistoryPage />);
   expect(await screen.findByText("Synthetic current")).toBeVisible();
+  expect(screen.queryByText("Synthetic previous")).not.toBeInTheDocument();
+
+  await user.click(screen.getByLabelText(/include updated history/i));
+  expect(screen.getByText("Synthetic previous")).toBeVisible();
+  expect(screen.getByText("Updated history")).toBeVisible();
   expect(screen.getAllByRole("button", { name: /correct entry/i })).toHaveLength(1);
-  await user.selectOptions(screen.getByLabelText(/category/i), "INVESTIGATION");
-  expect(screen.getByLabelText(/investigation or test name/i)).toBeVisible();
+
   await user.click(screen.getByRole("button", { name: /correct entry/i }));
-  expect(screen.getByRole("heading", { name: /replace “synthetic current”/i })).toBeVisible();
+  expect(screen.getByRole("heading", { name: /update “synthetic current”/i })).toBeVisible();
   expect(screen.getByLabelText(/condition name/i)).toHaveValue("Synthetic current");
   expect(screen.getByRole("button", { name: /save correction/i })).toBeVisible();
 });
@@ -159,7 +190,7 @@ it("filters entries by category tabs and search input", async () => {
   expect(screen.queryByText("Albuterol inhaler")).toBeNull();
 });
 
-it("navigates quick-add category actions", async () => {
+it("opens and closes the add-entry drawer cleanly", async () => {
   const user = userEvent.setup();
   vi.stubGlobal(
     "fetch",
@@ -183,10 +214,13 @@ it("navigates quick-add category actions", async () => {
   );
   render(<HistoryPage />);
   expect(await screen.findByText("Existing problem")).toBeVisible();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-  await user.click(screen.getByRole("button", { name: "+ Medicine" }));
-  expect(screen.getByLabelText(/medicine name/i)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: /^add entry$/i }));
+  const dialog = screen.getByRole("dialog", { name: /add history entry/i });
+  await user.selectOptions(within(dialog).getByLabelText(/category/i), "MEDICATION");
+  expect(within(dialog).getByLabelText(/medicine name/i)).toBeVisible();
 
-  await user.click(screen.getByRole("button", { name: "+ Allergy" }));
-  expect(screen.getByLabelText(/allergy name/i)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: /close entry form/i }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });

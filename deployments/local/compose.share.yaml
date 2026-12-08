@@ -1,0 +1,43 @@
+# Optional full-stack + public share tunnel overlay to pair with compose.yaml:
+#   docker compose --env-file deployments/local/.env -f deployments/local/compose.yaml -f deployments/local/compose.share.yaml up -d --build
+# Include `--profile tunnel` (after setting SWASTHYASETU_PUBLIC_ORIGIN to your https://*.trycloudflare.com URL)
+# to expose patient-web publicly via Cloudflare Quick Tunnel:
+#   docker compose --env-file deployments/local/.env -f deployments/local/compose.yaml -f deployments/local/compose.share.yaml --profile tunnel up -d
+
+services:
+  patient-web:
+    image: swasthyasetu/patient-web:local
+    build:
+      context: ../..
+      dockerfile: infra/docker/patient-web.Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      SWASTHYASETU_BACKEND_URL: http://backend:8000
+      SWASTHYASETU_PUBLIC_ORIGIN: ${SWASTHYASETU_PUBLIC_ORIGIN:-http://127.0.0.1:3100}
+    ports:
+      - "127.0.0.1:${PATIENT_PORT:-3100}:3100"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3100/').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://patient-web:3100
+    depends_on:
+      patient-web:
+        condition: service_healthy

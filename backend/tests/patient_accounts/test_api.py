@@ -57,6 +57,17 @@ class FakeAccountService:
         assert token == TOKEN
         self.closed = True
 
+    async def delete_account(self, token: str, password: str) -> None:
+        assert token == TOKEN
+        if password != "correct horse battery staple":
+            from app.shared.errors import ApplicationError, ErrorCode
+
+            raise ApplicationError(
+                code=ErrorCode.AUTHORIZATION_DENIED,
+                message="Current password is incorrect.",
+            )
+        self.deleted = True
+
 
 def _current_account(display_name: str = "Patient Demo") -> CurrentAccount:
     return CurrentAccount(
@@ -186,3 +197,36 @@ async def test_account_requests_are_strict_and_validation_never_echoes_password(
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert response.headers["cache-control"] == "no-store"
     assert secret not in response.text
+
+
+async def test_delete_account_requires_bearer_and_validates_password() -> None:
+    secret = "correct horse battery staple"
+    wrong_secret = "not the real password"
+    service = FakeAccountService()
+    transport = ASGITransport(app=_app(service))
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        unauthenticated = await client.post("/api/v1/accounts/delete", json={"password": secret})
+        blank = await client.post(
+            "/api/v1/accounts/delete",
+            headers={"Authorization": f"Bearer {TOKEN}"},
+            json={"password": "   "},
+        )
+        wrong = await client.post(
+            "/api/v1/accounts/delete",
+            headers={"Authorization": f"Bearer {TOKEN}"},
+            json={"password": wrong_secret},
+        )
+        deleted = await client.post(
+            "/api/v1/accounts/delete",
+            headers={"Authorization": f"Bearer {TOKEN}"},
+            json={"password": secret},
+        )
+
+    assert unauthenticated.status_code == 401
+    assert blank.status_code == 422
+    assert wrong.status_code == 403
+    assert wrong_secret not in wrong.text
+    assert deleted.status_code == 204
+    assert deleted.headers["cache-control"] == "no-store"
+    assert getattr(service, "deleted", False) is True
+    assert secret not in deleted.text

@@ -7,7 +7,8 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { intakeRequest } from "../../lib/intake/client";
 import type { IntakeQuestion, IntakeView } from "../../lib/intake/contracts";
 import { onboardingRequest } from "../../lib/onboarding/client";
-import { LoadingState } from "../ui-primitives";
+import { cn } from "../../lib/ui/utils";
+import { LoadingState, PLATE_PRIMARY_BUTTON, PLATE_SECONDARY_BUTTON } from "../ui-primitives";
 import { UrgentHelpLink } from "../urgent-help-link";
 import { AnswerControl } from "./answer-control";
 
@@ -176,14 +177,21 @@ export function IntakeJourney({
   if (!intake && !error) return <LoadingState label="Loading your saved intake draft" />;
   if (!intake)
     return (
-      <section className="state-panel" role="alert">
-        <div>
-          <h1 ref={heading} tabIndex={-1}>
+      <section
+        className="state-panel space-y-3 rounded-3xl bg-card p-6 shadow-xs ring-1 ring-border/70"
+        role="alert"
+      >
+        <div className="space-y-2">
+          <h1 className="font-display-sn text-2xl font-bold" ref={heading} tabIndex={-1}>
             Intake unavailable
           </h1>
-          <p>{error}</p>
+          <p className="text-sm text-muted-foreground">{error}</p>
           <div className="inline-actions">
-            <button className="button button--primary" onClick={() => void load()} type="button">
+            <button
+              className={cn("button button--primary", PLATE_PRIMARY_BUTTON)}
+              onClick={() => void load()}
+              type="button"
+            >
               Try again
             </button>
             <UrgentHelpLink />
@@ -194,22 +202,33 @@ export function IntakeJourney({
 
   if (review || intake.status === "COMPLETED") {
     return (
-      <div className="page-stack page-stack--narrow">
-        <header className="page-header">
-          <p className="eyebrow">Structured intake</p>
-          <h1 ref={heading} tabIndex={-1}>
+      <div className="page-stack page-stack--narrow plate-rise">
+        <header className="page-header space-y-2">
+          <p className="eyebrow font-mono text-[11px] font-medium tracking-[0.12em] text-emerald-700 uppercase dark:text-emerald-400">
+            Structured intake
+          </p>
+          <h1
+            className="font-display-sn text-3xl font-extrabold tracking-tight text-foreground"
+            ref={heading}
+            tabIndex={-1}
+          >
             {intake.status === "COMPLETED"
               ? "Your intake draft has been saved"
               : "Review your intake draft"}
           </h1>
-          <p>
+          <p className="text-[15px] text-muted-foreground">
             This is a patient-provided draft. It is not a diagnosis, treatment plan, urgency
             assessment, or clinician confirmation.
           </p>
           {intake.status === "COMPLETED" ? (
-            <Link className="action-link action-link--primary" href={`/results/${intakeId}`}>
-              Open offline synthetic preview
-            </Link>
+            <div className="pt-2">
+              <Link
+                className={cn("action-link action-link--primary", PLATE_PRIMARY_BUTTON, "w-fit")}
+                href={`/results/${intakeId}`}
+              >
+                Open offline synthetic preview
+              </Link>
+            </div>
           ) : null}
         </header>
         {error ? (
@@ -217,8 +236,13 @@ export function IntakeJourney({
             {error}
           </p>
         ) : null}
-        <section className="content-card" aria-labelledby="patient-information">
-          <h2 id="patient-information">Patient-provided information</h2>
+        <section
+          aria-labelledby="patient-information"
+          className="content-card space-y-3 rounded-3xl bg-card p-5 shadow-xs ring-1 ring-border/70 sm:p-6"
+        >
+          <h2 className="font-display-sn text-lg font-bold" id="patient-information">
+            Patient-provided information
+          </h2>
           {intake.answers.length ? (
             <dl className="review-list">
               {intake.answers.map((answer) => (
@@ -227,23 +251,26 @@ export function IntakeJourney({
                   <dd>
                     {answer.selected_option_ids?.join(", ") ??
                       String(answer.value ?? answer.response_disposition)}{" "}
-                    <span>— {answer.source_label}</span>
+                    <span className="text-muted-foreground">— {answer.source_label}</span>
                   </dd>
                 </div>
               ))}
             </dl>
           ) : (
-            <p>No answers have been saved.</p>
+            <p className="text-sm text-muted-foreground">No answers have been saved.</p>
           )}
         </section>
         <div className="inline-actions">
           {intake.status === "IN_PROGRESS" ? (
             <>
-              <Link className="action-link action-link--secondary" href={`/intake/${intakeId}`}>
+              <Link
+                className={cn("action-link action-link--secondary", PLATE_SECONDARY_BUTTON)}
+                href={`/intake/${intakeId}`}
+              >
                 Review or change
               </Link>
               <button
-                className="button button--primary"
+                className={cn("button button--primary", PLATE_PRIMARY_BUTTON)}
                 disabled={!intake.completion_ready || busy}
                 onClick={() => void complete()}
                 type="button"
@@ -253,7 +280,7 @@ export function IntakeJourney({
             </>
           ) : null}
           <button
-            className="button button--secondary"
+            className={cn("button button--secondary", PLATE_SECONDARY_BUTTON)}
             disabled={busy}
             onClick={() => void closeSession()}
             type="button"
@@ -268,15 +295,19 @@ export function IntakeJourney({
 
   const question = intake.current_question;
   return (
-    <div className="page-stack page-stack--narrow">
-      <header className="page-header">
-        <p className="eyebrow">
-          Structured intake · {question?.section.replaceAll("_", " ").toLowerCase()}
+    <div className="page-stack page-stack--narrow plate-rise">
+      <header className="page-header space-y-2">
+        <p className="eyebrow font-mono text-[11px] font-medium tracking-[0.12em] text-emerald-700 uppercase dark:text-emerald-400">
+          Structured intake &middot; {question?.section.replaceAll("_", " ").toLowerCase()}
         </p>
-        <h1 ref={heading} tabIndex={-1}>
+        <h1
+          className="font-display-sn text-3xl font-extrabold tracking-tight text-foreground"
+          ref={heading}
+          tabIndex={-1}
+        >
           {question?.prompt ?? "More information is needed"}
         </h1>
-        <p>
+        <p className="text-[15px] text-muted-foreground">
           Questions are selected by the saved questionnaire. No percentage or medical conclusion is
           calculated.
         </p>
@@ -287,23 +318,38 @@ export function IntakeJourney({
         </p>
       ) : null}
       {reviewRequired ? (
-        <section className="state-panel" aria-labelledby="conflict-review-heading">
-          <div>
-            <h2 id="conflict-review-heading">Review the latest saved draft</h2>
-            <p>
+        <section
+          aria-labelledby="conflict-review-heading"
+          className="state-panel space-y-3 rounded-3xl bg-card p-6 shadow-xs ring-1 ring-border/70"
+        >
+          <div className="space-y-2">
+            <h2 className="font-display-sn text-lg font-bold" id="conflict-review-heading">
+              Review the latest saved draft
+            </h2>
+            <p className="text-sm text-muted-foreground">
               The saved draft changed before this answer could be accepted. Your unconfirmed answer
               was not submitted again.
             </p>
-            <Link className="action-link action-link--primary" href={`/intake/${intakeId}/review`}>
+            <Link
+              className={cn("action-link action-link--primary", PLATE_PRIMARY_BUTTON, "w-fit")}
+              href={`/intake/${intakeId}/review`}
+            >
               Review latest draft
             </Link>
           </div>
         </section>
       ) : question ? (
-        <form className="content-card intake-form" onSubmit={(event) => void submit(event)}>
-          {question.help_text ? <p id="question-help">{question.help_text}</p> : null}
+        <form
+          className="content-card intake-form grid gap-4 rounded-3xl bg-card p-5 shadow-xs ring-1 ring-border/70 sm:p-6"
+          onSubmit={(event) => void submit(event)}
+        >
+          {question.help_text ? (
+            <p className="m-0 text-sm text-muted-foreground" id="question-help">
+              {question.help_text}
+            </p>
+          ) : null}
           {question.answer_type === "TEXT" ? (
-            <p>
+            <p className="m-0 rounded-2xl bg-muted/50 px-3.5 py-2.5 text-xs text-muted-foreground">
               College demo fixture: enter exactly <code>I report synthetic pain</code>. Other text
               is saved normally and the preview safely abstains.
             </p>
@@ -316,13 +362,17 @@ export function IntakeJourney({
             {...(error ? { errorId: "answer-error" } : {})}
             question={question}
           />
-          <div className="inline-actions">
-            <button className="button button--primary" disabled={busy} type="submit">
+          <div className="inline-actions pt-2">
+            <button
+              className={cn("button button--primary", PLATE_PRIMARY_BUTTON)}
+              disabled={busy}
+              type="submit"
+            >
               {busy ? "Saving…" : "Save and continue"}
             </button>
             {question.allow_unknown ? (
               <button
-                className="button button--secondary"
+                className={cn("button button--secondary", PLATE_SECONDARY_BUTTON)}
                 disabled={busy}
                 formNoValidate
                 name="response_disposition"
@@ -334,7 +384,7 @@ export function IntakeJourney({
             ) : null}
             {question.allow_prefer_not_to_answer ? (
               <button
-                className="button button--secondary"
+                className={cn("button button--secondary", PLATE_SECONDARY_BUTTON)}
                 disabled={busy}
                 formNoValidate
                 name="response_disposition"
@@ -346,7 +396,7 @@ export function IntakeJourney({
             ) : null}
             {question.allow_skip || question.requiredness === "OPTIONAL" ? (
               <button
-                className="button button--secondary"
+                className={cn("button button--secondary", PLATE_SECONDARY_BUTTON)}
                 disabled={busy}
                 formNoValidate
                 name="response_disposition"
@@ -357,7 +407,7 @@ export function IntakeJourney({
               </button>
             ) : null}
             <Link
-              className="action-link action-link--secondary"
+              className={cn("action-link action-link--secondary", PLATE_SECONDARY_BUTTON)}
               href={`/intake/${intakeId}/review`}
             >
               Review draft
@@ -365,11 +415,16 @@ export function IntakeJourney({
           </div>
         </form>
       ) : (
-        <section className="state-panel">
-          <div>
-            <h2>Review is needed</h2>
-            <p>The server has not selected another question.</p>
-            <Link className="action-link action-link--primary" href={`/intake/${intakeId}/review`}>
+        <section className="state-panel space-y-2 rounded-3xl bg-card p-6 shadow-xs ring-1 ring-border/70">
+          <div className="space-y-2">
+            <h2 className="font-display-sn text-lg font-bold">Review is needed</h2>
+            <p className="text-sm text-muted-foreground">
+              The server has not selected another question.
+            </p>
+            <Link
+              className={cn("action-link action-link--primary", PLATE_PRIMARY_BUTTON, "w-fit")}
+              href={`/intake/${intakeId}/review`}
+            >
               Review draft
             </Link>
           </div>
@@ -377,7 +432,7 @@ export function IntakeJourney({
       )}
       <div className="inline-actions">
         <button
-          className="button button--secondary"
+          className={cn("button button--secondary", PLATE_SECONDARY_BUTTON)}
           disabled={busy}
           onClick={() => void closeSession()}
           type="button"

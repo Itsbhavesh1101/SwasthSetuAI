@@ -29,6 +29,7 @@ class PatientAccountHttpService(Protocol):
         self, token: str, display_name: DisplayName
     ) -> CurrentAccount: ...
     async def close_session(self, token: str) -> None: ...
+    async def delete_account(self, token: str, password: str) -> None: ...
 
 
 class RegisterAccountRequest(BaseModel):
@@ -94,6 +95,19 @@ class UpdateCurrentAccountRequest(BaseModel):
     @classmethod
     def validate_display_name(cls, value: str) -> str:
         return DisplayName(value).value
+
+
+class DeleteAccountRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    password: SecretStr = Field(min_length=1, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: SecretStr) -> SecretStr:
+        if not value.get_secret_value().strip():
+            raise ValueError("password must not be blank")
+        return value
 
 
 def _session_response(value: AccountSession) -> AccountSessionResponse:
@@ -196,5 +210,20 @@ def build_patient_accounts_router(*, service: PatientAccountHttpService) -> APIR
     ) -> None:
         response.headers["Cache-Control"] = "no-store"
         await service.close_session(parse_bearer(authorization))
+
+    @router.post(
+        "/delete",
+        status_code=status.HTTP_204_NO_CONTENT,
+        dependencies=[Depends(patient_dependency)],
+    )
+    async def delete_account(
+        payload: DeleteAccountRequest,
+        response: Response,
+        authorization: Annotated[str | None, Header()] = None,
+    ) -> None:
+        response.headers["Cache-Control"] = "no-store"
+        await service.delete_account(
+            parse_bearer(authorization), payload.password.get_secret_value()
+        )
 
     return router

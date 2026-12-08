@@ -236,6 +236,7 @@ def test_default_application_registers_consent_and_exposes_no_public_check_route
         "clinical_intake",
         "consent",
         "encounters",
+        "fitness_tracker",
         "identity",
         "patient_accounts",
         "patient_documents",
@@ -243,6 +244,7 @@ def test_default_application_registers_consent_and_exposes_no_public_check_route
         "provenance",
         "self_care",
         "sessions",
+        "symptom_checker",
     )
     for key in (CONSENT_GRANT, CONSENT_READ, CONSENT_LIST, CONSENT_REVOKE, CONSENT_CHECK):
         assert application.state.capability_registry.resolve(key) is not None

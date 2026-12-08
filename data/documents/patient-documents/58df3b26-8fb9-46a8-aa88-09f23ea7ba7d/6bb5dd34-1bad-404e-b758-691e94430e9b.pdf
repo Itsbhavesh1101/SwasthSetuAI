@@ -1,0 +1,35 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Length 600 >>
+stream
+BT
+/F1 11 Tf
+54 750 Td
+15 TL
+(ANNUAL PREVENTIVE HEALTH SUMMARY - 08 NOV 2026) Tj
+T* (==============================================) Tj
+T* (Patient: Ashish Sharma \(25M, ID: SS-ASHISH-25M\)) Tj
+T* () Tj
+T* (Hb: 15.1 g/dL | 25-OH Vitamin D: 42.0 ng/mL | Vitamin B12: 512 pg/mL) Tj
+T* (Lipid Profile: Total Chol 168 mg/dL | LDL 91 mg/dL | HDL 54 mg/dL | TG 98 mg/dL) Tj
+T* (Glycemic Markers: Fasting Glucose 86 mg/dL | HbA1c 5.0%) Tj
+T* (Resting 12-Lead ECG: Normal sinus rhythm at 66 bpm. BP: 114/72 mmHg.) Tj
+T* (Weight: 74.6 kg \(BMI 23.7\). Continue balanced nutrition and active 5K routine.) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+962
+%%EOF

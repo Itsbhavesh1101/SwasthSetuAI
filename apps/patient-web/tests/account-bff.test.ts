@@ -3,10 +3,11 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { POST as deleteAccount } from "../app/api/account/delete/route";
 import { POST as login } from "../app/api/account/login/route";
+import { POST as logout } from "../app/api/account/logout/route";
 import { GET as me } from "../app/api/account/me/route";
 import { POST as register } from "../app/api/account/register/route";
-import { POST as logout } from "../app/api/account/logout/route";
 import { SESSION_ID_COOKIE, SESSION_TOKEN_COOKIE } from "../lib/onboarding/server";
 
 const sessionId = "1f0bb868-b00b-41c6-9335-f9c8b96ce7b1";
@@ -142,5 +143,61 @@ describe("account BFF", () => {
     );
     expect(response.status).toBe(503);
     expect(await response.text()).not.toContain(bearer);
+  });
+
+  it("enforces password check before deleting account and clears cookies only on success", async () => {
+    vi.stubEnv("SWASTHYASETU_BACKEND_URL", "http://127.0.0.1:8000");
+    const cookie = `${SESSION_ID_COOKIE}=${sessionId}; ${SESSION_TOKEN_COOKIE}=${bearer}`;
+
+    const csrfBlocked = await deleteAccount(
+      request("/api/account/delete", {
+        method: "POST",
+        headers: { origin: "https://evil.example", "content-type": "application/json" },
+        cookie,
+        body: JSON.stringify({ password: "correct horse battery staple" }),
+      }),
+    );
+    expect(csrfBlocked.status).toBe(403);
+
+    const missingPassword = await deleteAccount(
+      request("/api/account/delete", {
+        method: "POST",
+        headers: { origin: "http://localhost:3000", "content-type": "application/json" },
+        cookie,
+        body: JSON.stringify({ password: "   " }),
+      }),
+    );
+    expect(missingPassword.status).toBe(400);
+
+    const backendWrong = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ error: { code: "AUTHORIZATION_DENIED" } }, { status: 403 }),
+      );
+    vi.stubGlobal("fetch", backendWrong);
+    const wrongPass = await deleteAccount(
+      request("/api/account/delete", {
+        method: "POST",
+        headers: { origin: "http://localhost:3000", "content-type": "application/json" },
+        cookie,
+        body: JSON.stringify({ password: "wrong-password" }),
+      }),
+    );
+    expect(wrongPass.status).toBe(403);
+    expect(wrongPass.headers.getSetCookie()).toEqual([]);
+
+    const backendOk = vi.fn().mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", backendOk);
+    const deleted = await deleteAccount(
+      request("/api/account/delete", {
+        method: "POST",
+        headers: { origin: "http://localhost:3000", "content-type": "application/json" },
+        cookie,
+        body: JSON.stringify({ password: "correct horse battery staple" }),
+      }),
+    );
+    expect(deleted.status).toBe(200);
+    expect(await deleted.json()).toEqual({ state: "ANONYMOUS", deleted: true });
+    expect(deleted.headers.getSetCookie().join(";")).toContain("Max-Age=0");
   });
 });

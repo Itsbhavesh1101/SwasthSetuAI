@@ -4,6 +4,9 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 
 import { onboardingRequest, SessionState } from "../lib/onboarding/client";
+import { cn } from "../lib/ui/utils";
+import { ArrowRightIcon } from "./plate-icons";
+import { PLATE_PRIMARY_BUTTON } from "./ui-primitives";
 
 type Language = "en" | "hi";
 
@@ -32,7 +35,10 @@ export function LanguageSelector() {
   }
 
   return (
-    <form className="onboarding-form" onSubmit={submit}>
+    <form
+      className="onboarding-form grid gap-5 rounded-3xl bg-card p-6 shadow-xs ring-1 ring-border/70"
+      onSubmit={submit}
+    >
       <fieldset className="choice-group">
         <legend>Preferred language for this private session</legend>
         <p>Broader multilingual content will be added in a later phase.</p>
@@ -45,7 +51,7 @@ export function LanguageSelector() {
             value="en"
           />
           <span>
-            <strong>English</strong>
+            <strong className="text-base text-foreground">English</strong>
             <small>Use English for this session</small>
           </span>
         </label>
@@ -58,7 +64,7 @@ export function LanguageSelector() {
             value="hi"
           />
           <span lang="hi">
-            <strong>हिन्दी</strong>
+            <strong className="text-base text-foreground">हिन्दी</strong>
             <small>इस सत्र के लिए हिन्दी चुनें</small>
           </span>
         </label>
@@ -69,8 +75,13 @@ export function LanguageSelector() {
           again.
         </p>
       ) : null}
-      <button className="button button--primary" disabled={!language || pending} type="submit">
-        {pending ? "Starting private session…" : "Continue to consent"}
+      <button
+        className={cn("button button--primary", PLATE_PRIMARY_BUTTON, "w-fit")}
+        disabled={!language || pending}
+        type="submit"
+      >
+        <span>{pending ? "Starting private session…" : "Continue to consent"}</span>
+        <ArrowRightIcon className="size-4" />
       </button>
     </form>
   );

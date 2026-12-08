@@ -11,6 +11,7 @@ const PRIVATE_ROUTE_PREFIXES = Object.freeze([
   "/api/",
   "/dashboard",
   "/profile",
+  "/fitness",
   "/history",
   "/timeline",
   "/documents",

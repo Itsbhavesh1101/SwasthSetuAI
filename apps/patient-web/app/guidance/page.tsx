@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
 
-import { GuidanceForm } from "../../components/guidance-form";
+import { AyurvedicUpcharWorkspace } from "../../components/guidance/ayurvedic-upchar-panel";
 import { PageHeader } from "../../components/ui-primitives";
 
-export const metadata: Metadata = { title: "Ayurvedic home-care guidance" };
+export const metadata: Metadata = {
+  title: "Home guidance: Disease Prediction & Ayurvedic Upchar",
+};
 
 export default function GuidancePage() {
   return (
     <div className="page-stack">
       <PageHeader
-        eyebrow="Grounded wellness education"
-        title="Ayurvedic and home-care guidance"
-        description="Ask a low-risk general wellness question and see source-backed educational information."
+        description="Check symptoms using the body map and search, or explore personalized Ayurvedic Upchar and grounded wellness guidance."
+        eyebrow="SwasthyaSetu · Home guidance"
+        title="Home guidance: Symptom Care & Ayurvedic Upchar"
       />
-      <GuidanceForm />
+      <AyurvedicUpcharWorkspace showLibraryByDefault={false} />
     </div>
   );
 }

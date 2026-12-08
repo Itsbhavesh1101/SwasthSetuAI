@@ -35,8 +35,6 @@ export async function registerPatient(page: Page, label: string) {
   await page.getByLabel("Aadhaar number").fill("123456789012");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Skip" }).click();
-  await page.getByRole("button", { name: "Skip" }).click();
-  await page.getByRole("button", { name: "Skip" }).click();
   await page.getByRole("button", { name: "Save and open dashboard" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText(`Welcome back, ${label}.`)).toBeVisible();

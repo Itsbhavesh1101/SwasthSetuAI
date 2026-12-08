@@ -203,6 +203,7 @@ def test_identity_manifest_and_default_composition_are_explicit_and_router_free(
         "clinical_intake",
         "consent",
         "encounters",
+        "fitness_tracker",
         "identity",
         "patient_accounts",
         "patient_documents",
@@ -210,6 +211,7 @@ def test_identity_manifest_and_default_composition_are_explicit_and_router_free(
         "provenance",
         "self_care",
         "sessions",
+        "symptom_checker",
     )
     assert app.state.module_registry.is_sealed
     for key in (IDENTITY_AUTHENTICATE, IDENTITY_CURRENT_ACTOR, IDENTITY_AUTHORIZE):

@@ -124,6 +124,17 @@ class AccountSessionRepository(Protocol):
     def close(self, record: object, *, closed_at: datetime) -> Session: ...
 
 
+class AccountDataPurger(Protocol):
+    async def purge_account_data(
+        self,
+        session: AsyncSession,
+        *,
+        account_id: OpaqueId,
+        actor_id: OpaqueId,
+        patient_id: OpaqueId,
+    ) -> tuple[str, ...]: ...
+
+
 def current_account(account: PatientAccount, *, profile_complete: bool = False) -> CurrentAccount:
     return CurrentAccount(
         account_id=account.account_id,

@@ -24,14 +24,15 @@ test("patient account preserves profile, all history categories, correction, tim
   await expect(setup).not.toContainText(/✓|completed|\d+%/i);
 
   await page.goto("/profile");
+  await expect(page.getByText("•••• •••• 9012")).toBeVisible();
+  await page.getByRole("button", { name: "Edit details" }).click();
   await page.getByLabel("Preferred language").selectOption("en");
   await page.getByLabel("Date of birth").fill("1998-04-12");
-  await page.getByLabel("City or location (optional)").fill("Synthetic City");
+  await page.getByLabel("Pregnancy status (optional)").fill("Not pregnant");
   await page.getByRole("button", { name: "Save details" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByText("Your profile details have been updated.")).toBeVisible();
 
   await page.goto("/history");
-  const form = page.locator("form.history-form").last();
   const entries = [
     ["PROBLEM", "Synthetic seasonal discomfort"],
     ["MEDICATION", "Synthetic medicine record"],
@@ -41,6 +42,8 @@ test("patient account preserves profile, all history categories, correction, tim
     ["INVESTIGATION", "Synthetic investigation record"],
   ] as const;
   for (const [category, label] of entries) {
+    await page.getByRole("button", { name: /^Add entry$/i }).click();
+    const form = page.getByRole("dialog").locator("form.history-form");
     await form.getByLabel("Category").selectOption(category);
     await form.getByLabel(/name$/).fill(label);
     if (category === "OBSERVATION") await form.getByLabel("Value").fill("Synthetic normal value");
@@ -50,10 +53,12 @@ test("patient account preserves profile, all history categories, correction, tim
 
   const original = page.getByRole("listitem").filter({ hasText: "Synthetic seasonal discomfort" });
   await original.getByRole("button", { name: "Correct entry" }).click();
-  const correction = page.locator("form.history-form").last();
+  const correction = page.getByRole("dialog").locator("form.history-form");
   await correction.getByLabel(/Condition name/).fill("Synthetic seasonal discomfort corrected");
   await correction.getByRole("button", { name: "Save correction" }).click();
-  await expect(page.getByText("Previous version retained for history.")).toBeVisible();
+  await page.getByLabel(/Include updated history/i).check();
+  await expect(page.getByText("Older version kept for your timeline.")).toBeVisible();
+  await expect(page.getByText("Updated history").first()).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Synthetic seasonal discomfort corrected" }),
   ).toBeVisible();
@@ -81,7 +86,8 @@ test("patient account preserves profile, all history categories, correction, tim
     page.getByRole("heading", { name: "Synthetic seasonal discomfort corrected" }),
   ).toBeVisible();
   await page.goto("/profile");
-  await expect(page.getByLabel("City or location (optional)")).toHaveValue("Synthetic City");
+  await expect(page.getByText("•••• •••• 9012")).toBeVisible();
+  await expect(page.getByText("Not pregnant")).toBeVisible();
 });
 
 test("backend rejects cross-account patient access", async ({ request }) => {

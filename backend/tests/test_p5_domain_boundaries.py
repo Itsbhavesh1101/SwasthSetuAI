@@ -9,6 +9,14 @@ from sqlalchemy import Table
 from app.config import Settings
 from app.main import create_app
 from app.modules.encounters.infrastructure import EncounterRecord
+from app.modules.fitness_tracker.infrastructure import (
+    FitnessEntryRecord,
+    FitnessGroceryItemRecord,
+    FitnessMealPhotoRecord,
+    FitnessMealPlanRecord,
+    FitnessMealRecord,
+    FitnessProfileRecord,
+)
 from app.modules.patient_accounts.infrastructure import PatientAccountRecord
 from app.modules.patient_documents.infrastructure import PatientDocumentRecord
 from app.modules.patients.infrastructure import (
@@ -21,6 +29,15 @@ from app.modules.patients.infrastructure import (
     PatientIdentifierRecord,
     PatientRecord,
 )
+from app.modules.sessions.infrastructure import SessionRecord  # noqa: F401
+from app.modules.symptom_checker.infrastructure import (
+    AyurvedicUpcharRecord,
+    DoctorAssessmentLogRecord,
+    DoctorDiseaseRecord,
+    DoctorDiseaseSymptomRecord,
+    DoctorSymptomPartRecord,
+    DoctorSymptomRecord,
+)
 from app.shared.persistence import Base
 
 DOMAIN_FILES = (
@@ -28,6 +45,10 @@ DOMAIN_FILES = (
     Path("app/modules/patients/clinical.py"),
     Path("app/modules/encounters/domain.py"),
     Path("app/modules/provenance/domain.py"),
+    Path("app/modules/fitness_tracker/domain.py"),
+    Path("app/modules/fitness_tracker/catalog.py"),
+    Path("app/modules/symptom_checker/domain.py"),
+    Path("app/modules/symptom_checker/catalog.py"),
 )
 FORBIDDEN_FRAMEWORKS = {"fastapi", "sqlalchemy", "psycopg", "alembic", "pydantic"}
 
@@ -53,6 +74,7 @@ def test_p5c_registers_runtime_modules_and_capabilities() -> None:
         "clinical_intake",
         "consent",
         "encounters",
+        "fitness_tracker",
         "identity",
         "patient_accounts",
         "patient_documents",
@@ -60,6 +82,7 @@ def test_p5c_registers_runtime_modules_and_capabilities() -> None:
         "provenance",
         "self_care",
         "sessions",
+        "symptom_checker",
     )
     assert {
         "patients.create",
@@ -133,6 +156,18 @@ def test_metadata_preserves_p5b_and_adds_only_p7a_tables() -> None:
         "questionnaire_instances",
         PatientAccountRecord.__tablename__,
         PatientDocumentRecord.__tablename__,
+        FitnessProfileRecord.__tablename__,
+        FitnessEntryRecord.__tablename__,
+        FitnessMealPlanRecord.__tablename__,
+        FitnessMealRecord.__tablename__,
+        FitnessGroceryItemRecord.__tablename__,
+        FitnessMealPhotoRecord.__tablename__,
+        DoctorDiseaseRecord.__tablename__,
+        DoctorSymptomRecord.__tablename__,
+        DoctorDiseaseSymptomRecord.__tablename__,
+        DoctorSymptomPartRecord.__tablename__,
+        DoctorAssessmentLogRecord.__tablename__,
+        AyurvedicUpcharRecord.__tablename__,
     }
 
 

@@ -3,6 +3,8 @@
 import { FormEvent, useState } from "react";
 
 import type { HistoryFactType, HistoryItem, HistoryPayload } from "../lib/history/contracts";
+import { cn } from "../lib/ui/utils";
+import { PLATE_PRIMARY_BUTTON, PLATE_SECONDARY_BUTTON } from "./ui-primitives";
 
 const labels: Record<HistoryFactType, string> = {
   PROBLEM: "Condition",
@@ -21,6 +23,9 @@ const placeholders: Record<HistoryFactType, string> = {
   OBSERVATION: "e.g. Blood Pressure, Fasting Glucose",
   INVESTIGATION: "e.g. Complete Blood Count, Chest X-Ray",
 };
+
+const FIELD =
+  "w-full min-h-11 rounded-xl border border-input bg-background px-3.5 py-2 text-sm text-foreground shadow-xs transition-[color,box-shadow,border-color] outline-none placeholder:text-muted-foreground focus-visible:border-emerald-600 focus-visible:ring-[3px] focus-visible:ring-emerald-600/20 dark:bg-white/[0.04]";
 
 function text(data: FormData, name: string) {
   const value = String(data.get(name) ?? "").trim();
@@ -81,7 +86,7 @@ export function HistoryForm({
   correction?: HistoryItem;
   initialFactType?: HistoryFactType;
   onCancel?: () => void;
-  onSaved: () => void;
+  onSaved: (message: string) => void;
 }>) {
   const [factType, setFactType] = useState<HistoryFactType>(
     correction?.factType ?? initialFactType ?? "PROBLEM",
@@ -114,8 +119,11 @@ export function HistoryForm({
         return;
       }
       form.reset();
-      setMessage(correction ? "The corrected entry has been saved." : "The entry has been added.");
-      onSaved();
+      const savedText = correction
+        ? "The corrected entry has been saved."
+        : "The entry has been added.";
+      setMessage(savedText);
+      onSaved(savedText);
     } catch {
       setMessage("The entry could not be saved. Please try again.");
     } finally {
@@ -125,16 +133,26 @@ export function HistoryForm({
 
   const needsStatus = ["PROBLEM", "MEDICATION", "ALLERGY", "INVESTIGATION"].includes(factType);
   return (
-    <form className="history-form panel" onSubmit={submit}>
-      <div>
-        <p className="card-kicker">{correction ? "Correct an entry" : "Add to your history"}</p>
-        <h2>{correction ? `Replace “${correction.label}”` : "Record health information"}</h2>
-        <p>Enter information you know. You can correct it later without erasing its history.</p>
+    <form
+      className="history-form panel space-y-5 rounded-3xl bg-card p-5 shadow-xs ring-1 ring-border/70 sm:p-6"
+      onSubmit={submit}
+    >
+      <div className="space-y-1">
+        <p className="font-mono text-[11px] font-medium tracking-[0.12em] text-emerald-700 uppercase dark:text-emerald-400">
+          {correction ? "Update an entry" : "Add to your history"}
+        </p>
+        <h2 className="font-display-sn text-xl font-bold tracking-tight text-foreground">
+          {correction ? `Update “${correction.label}”` : "Record health information"}
+        </h2>
+        <p className="m-0 text-sm text-muted-foreground">
+          Enter information you know. You can update it later without losing older notes.
+        </p>
       </div>
-      <div className="form-grid">
-        <label>
-          Category
+      <div className="form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+          <span>Category</span>
           <select
+            className={FIELD}
             disabled={Boolean(correction)}
             name="factType"
             onChange={(event) => setFactType(event.target.value as HistoryFactType)}
@@ -147,9 +165,10 @@ export function HistoryForm({
             ))}
           </select>
         </label>
-        <label>
-          {labels[factType]} name
+        <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+          <span>{labels[factType]} name</span>
           <input
+            className={FIELD}
             defaultValue={correction?.label ?? ""}
             maxLength={256}
             name="label"
@@ -158,10 +177,15 @@ export function HistoryForm({
           />
         </label>
         {needsStatus ? (
-          <label>
-            Status
+          <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+            <span>Status</span>
             {factType === "PROBLEM" || factType === "MEDICATION" ? (
-              <select defaultValue={correction?.status ?? "ACTIVE"} name="status" required>
+              <select
+                className={FIELD}
+                defaultValue={correction?.status ?? "ACTIVE"}
+                name="status"
+                required
+              >
                 <option value="ACTIVE">Active</option>
                 <option value="HISTORICAL">Historical</option>
                 {factType === "PROBLEM" ? (
@@ -173,6 +197,7 @@ export function HistoryForm({
               </select>
             ) : (
               <input
+                className={FIELD}
                 defaultValue={correction?.status ?? "ACTIVE"}
                 maxLength={64}
                 name="status"
@@ -183,81 +208,94 @@ export function HistoryForm({
         ) : null}
         {factType === "PROBLEM" ? (
           <>
-            <label>
-              Started on (optional)
-              <input name="onset" type="date" />
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+              <span>Started on (optional)</span>
+              <input className={FIELD} name="onset" type="date" />
             </label>
-            <label>
-              Resolved on (optional)
-              <input name="resolution" type="date" />
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+              <span>Resolved on (optional)</span>
+              <input className={FIELD} name="resolution" type="date" />
             </label>
           </>
         ) : null}
         {factType === "MEDICATION" ? (
           <>
-            <label>
-              Dose (optional)
-              <input inputMode="decimal" name="dose" />
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+              <span>Dose (optional)</span>
+              <input className={FIELD} inputMode="decimal" name="dose" />
             </label>
-            <label>
-              Dose unit (optional)
-              <input maxLength={128} name="unit" />
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+              <span>Dose unit (optional)</span>
+              <input className={FIELD} maxLength={128} name="unit" />
             </label>
-            <label>
-              How often (optional)
-              <input maxLength={128} name="frequency" />
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+              <span>How often (optional)</span>
+              <input className={FIELD} maxLength={128} name="frequency" />
             </label>
           </>
         ) : null}
         {factType === "ALLERGY" ? (
-          <label>
-            Severity (optional)
-            <input maxLength={128} name="severity" />
+          <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+            <span>Severity (optional)</span>
+            <input className={FIELD} maxLength={128} name="severity" />
           </label>
         ) : null}
         {factType === "PROCEDURE" || factType === "INVESTIGATION" ? (
-          <label>
-            When (optional)
-            <input name="performedAt" type="datetime-local" />
+          <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+            <span>When (optional)</span>
+            <input className={FIELD} name="performedAt" type="datetime-local" />
           </label>
         ) : null}
         {factType === "PROCEDURE" ? (
-          <label>
-            Facility (optional)
-            <input maxLength={256} name="facility" />
+          <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+            <span>Facility (optional)</span>
+            <input className={FIELD} maxLength={256} name="facility" />
           </label>
         ) : null}
         {factType === "OBSERVATION" ? (
           <>
-            <label>
-              Value
-              <input maxLength={2000} name="observationValue" required />
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+              <span>Value</span>
+              <input className={FIELD} maxLength={2000} name="observationValue" required />
             </label>
-            <label>
-              Unit (optional)
-              <input maxLength={128} name="unit" />
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+              <span>Unit (optional)</span>
+              <input className={FIELD} maxLength={128} name="unit" />
             </label>
           </>
         ) : null}
         {!["PROBLEM", "OBSERVATION"].includes(factType) ? (
-          <label>
-            {factType === "ALLERGY" ? "Reaction" : factType === "MEDICATION" ? "Reason" : "Notes"}{" "}
-            (optional)
-            <textarea maxLength={2000} name="notes" rows={3} />
+          <label className="grid gap-1.5 text-sm font-semibold text-foreground sm:col-span-2">
+            <span>
+              {factType === "ALLERGY" ? "Reaction" : factType === "MEDICATION" ? "Reason" : "Notes"}{" "}
+              (optional)
+            </span>
+            <textarea className={FIELD} maxLength={2000} name="notes" rows={3} />
           </label>
         ) : null}
       </div>
       {message ? (
-        <p aria-live="polite" className="form-message">
+        <p
+          aria-live="polite"
+          className="form-message rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300"
+        >
           {message}
         </p>
       ) : null}
       <div className="inline-actions">
-        <button className="button button--primary" disabled={busy} type="submit">
+        <button
+          className={cn("button button--primary", PLATE_PRIMARY_BUTTON)}
+          disabled={busy}
+          type="submit"
+        >
           {busy ? "Saving…" : correction ? "Save correction" : "Add entry"}
         </button>
         {onCancel ? (
-          <button className="button button--secondary" onClick={onCancel} type="button">
+          <button
+            className={cn("button button--secondary", PLATE_SECONDARY_BUTTON)}
+            onClick={onCancel}
+            type="button"
+          >
             Cancel
           </button>
         ) : null}

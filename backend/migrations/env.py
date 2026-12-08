@@ -25,6 +25,14 @@ from app.modules.consent.infrastructure import (  # noqa: F401 - registers Alemb
 from app.modules.encounters.infrastructure import (  # noqa: F401 - registers Alembic metadata
     EncounterRecord,
 )
+from app.modules.fitness_tracker.infrastructure import (  # noqa: F401 - registers Alembic metadata
+    FitnessEntryRecord,
+    FitnessGroceryItemRecord,
+    FitnessMealPhotoRecord,
+    FitnessMealPlanRecord,
+    FitnessMealRecord,
+    FitnessProfileRecord,
+)
 from app.modules.identity.infrastructure import (  # noqa: F401 - registers Alembic metadata
     ActorRecord,
     ActorRoleRecord,
@@ -47,6 +55,13 @@ from app.modules.patients.infrastructure import (  # noqa: F401 - registers Alem
 )
 from app.modules.sessions.infrastructure import (  # noqa: F401 - registers Alembic metadata
     SessionRecord,
+)
+from app.modules.symptom_checker.infrastructure import (  # noqa: F401 - registers Alembic metadata
+    DoctorAssessmentLogRecord,
+    DoctorDiseaseRecord,
+    DoctorDiseaseSymptomRecord,
+    DoctorSymptomPartRecord,
+    DoctorSymptomRecord,
 )
 from app.shared.persistence import Base
 

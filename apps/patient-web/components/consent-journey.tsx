@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ConsentState, onboardingRequest } from "../lib/onboarding/client";
-import { LoadingState } from "./ui-primitives";
+import { cn } from "../lib/ui/utils";
+import { CheckIcon, InfoIcon, TriangleAlertIcon } from "./plate-icons";
+import { LoadingState, PLATE_PRIMARY_BUTTON, PLATE_SECONDARY_BUTTON } from "./ui-primitives";
 
 type ViewState = "LOADING" | "ERROR" | ConsentState["state"];
 type ErrorContext = "STATUS" | "GRANT" | "WITHDRAW";
@@ -72,14 +74,29 @@ export function ConsentJourney() {
 
   if (state === "SESSION_UNAVAILABLE") {
     return (
-      <section className="state-panel" aria-labelledby="consent-session-title">
-        <span aria-hidden="true" className="state-symbol">
-          i
+      <section
+        aria-labelledby="consent-session-title"
+        className="state-panel flex flex-row items-start gap-4 rounded-3xl bg-card p-6 shadow-xs ring-1 ring-border/70"
+      >
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+        >
+          <InfoIcon className="size-5" />
         </span>
-        <div>
-          <h2 id="consent-session-title">Start a private session first</h2>
-          <p>Your temporary session is not available. Choose a language to begin again.</p>
-          <Link className="action-link action-link--primary" href="/language">
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <h2 className="font-display-sn text-lg font-bold" id="consent-session-title">
+              Start a private session first
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Your temporary session is not available. Choose a language to begin again.
+            </p>
+          </div>
+          <Link
+            className={cn("action-link action-link--primary", PLATE_PRIMARY_BUTTON)}
+            href="/language"
+          >
             Choose language
           </Link>
         </div>
@@ -89,19 +106,30 @@ export function ConsentJourney() {
 
   if (state === "ERROR") {
     return (
-      <section className="state-panel" aria-labelledby="consent-error-title" role="alert">
-        <span aria-hidden="true" className="state-symbol">
-          !
+      <section
+        aria-labelledby="consent-error-title"
+        className="state-panel flex flex-row items-start gap-4 rounded-3xl bg-rose-500/[0.06] p-6 ring-1 ring-rose-500/20"
+        role="alert"
+      >
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-rose-600 text-white"
+        >
+          <TriangleAlertIcon className="size-5" />
         </span>
-        <div>
-          <h2 id="consent-error-title">Consent status is temporarily unavailable</h2>
-          <p>
-            {errorContext === "WITHDRAW"
-              ? "We could not confirm that all active grants were withdrawn. Some consent records may have changed. Please check again."
-              : "We could not confirm the requested consent state. Please try again."}
-          </p>
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <h2 className="font-display-sn text-lg font-bold" id="consent-error-title">
+              Consent status is temporarily unavailable
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {errorContext === "WITHDRAW"
+                ? "We could not confirm that all active grants were withdrawn. Some consent records may have changed. Please check again."
+                : "We could not confirm the requested consent state. Please try again."}
+            </p>
+          </div>
           <button
-            className="button button--primary"
+            className={cn("button button--primary", PLATE_PRIMARY_BUTTON)}
             onClick={() => {
               setState("LOADING");
               void refresh();
@@ -117,19 +145,34 @@ export function ConsentJourney() {
 
   if (state === "GRANTED") {
     return (
-      <section className="state-panel" aria-labelledby="consent-active-title">
-        <span aria-hidden="true" className="state-symbol">
-          ✓
+      <section
+        aria-labelledby="consent-active-title"
+        className="state-panel flex flex-row items-start gap-4 rounded-3xl bg-emerald-500/[0.07] p-6 ring-1 ring-emerald-500/20"
+      >
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white"
+        >
+          <CheckIcon className="size-5" />
         </span>
-        <div>
-          <h2 id="consent-active-title">Consent is active for this session</h2>
-          <p>You may continue. Clinical intake is not available in this phase.</p>
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <h2 className="font-display-sn text-lg font-bold" id="consent-active-title">
+              Consent is active for this session
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              You may continue. Clinical intake is not available in this phase.
+            </p>
+          </div>
           <div className="inline-actions">
-            <Link className="action-link action-link--primary" href="/encounter">
+            <Link
+              className={cn("action-link action-link--primary", PLATE_PRIMARY_BUTTON)}
+              href="/encounter"
+            >
               Continue
             </Link>
             <button
-              className="button button--secondary"
+              className={cn("button button--secondary", PLATE_SECONDARY_BUTTON)}
               disabled={pending}
               onClick={() => void withdraw()}
               type="button"
@@ -144,17 +187,27 @@ export function ConsentJourney() {
 
   if (state === "REVOKED" || state === "EXPIRED") {
     return (
-      <section className="state-panel" aria-labelledby="consent-inactive-title">
-        <span aria-hidden="true" className="state-symbol">
-          i
+      <section
+        aria-labelledby="consent-inactive-title"
+        className="state-panel flex flex-row items-start gap-4 rounded-3xl bg-card p-6 shadow-xs ring-1 ring-border/70"
+      >
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground"
+        >
+          <InfoIcon className="size-5" />
         </span>
-        <div>
-          <h2 id="consent-inactive-title">
-            {state === "REVOKED" ? "Consent has been withdrawn" : "Consent is no longer active"}
-          </h2>
-          <p>You can review the notice and choose again for this session.</p>
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <h2 className="font-display-sn text-lg font-bold" id="consent-inactive-title">
+              {state === "REVOKED" ? "Consent has been withdrawn" : "Consent is no longer active"}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              You can review the notice and choose again for this session.
+            </p>
+          </div>
           <button
-            className="button button--secondary"
+            className={cn("button button--secondary", PLATE_SECONDARY_BUTTON)}
             onClick={() => setState("NOT_GRANTED")}
             type="button"
           >
@@ -166,22 +219,29 @@ export function ConsentJourney() {
   }
 
   return (
-    <div className="consent-stack">
-      <section aria-labelledby="consent-notice-title" className="panel notice-panel">
-        <p className="card-kicker">Project notice · privacy-v1</p>
-        <h2 id="consent-notice-title">Use of this temporary session</h2>
-        <p>
+    <div className="consent-stack grid gap-4">
+      <section
+        aria-labelledby="consent-notice-title"
+        className="panel notice-panel space-y-3 rounded-3xl bg-card p-6 shadow-xs ring-1 ring-border/70"
+      >
+        <p className="font-mono text-[11px] font-medium tracking-[0.12em] text-emerald-700 uppercase dark:text-emerald-400">
+          Project notice &middot; privacy-v1
+        </p>
+        <h2 className="font-display-sn text-xl font-bold tracking-tight" id="consent-notice-title">
+          Use of this temporary session
+        </h2>
+        <p className="text-[15px] leading-relaxed text-muted-foreground">
           This temporary pseudonymous session requests consent for general product use and future
           clinical-intake processing. No name is required.
         </p>
-        <p>
+        <p className="text-[15px] font-semibold text-foreground">
           <strong>SwasthyaSetu is not an emergency service.</strong>
         </p>
-        <p>
+        <p className="text-[15px] leading-relaxed text-muted-foreground">
           This consent does not include referral sharing, research use, ABDM exchange, caregiver
           access, or separate external-AI processing.
         </p>
-        <p className="governance-note">
+        <p className="governance-note border-t border-border pt-3 text-xs text-muted-foreground">
           A final jurisdiction-specific privacy notice remains subject to governance approval.
         </p>
       </section>
@@ -194,7 +254,7 @@ export function ConsentJourney() {
         <span>I understand and agree to this use for this session.</span>
       </label>
       <button
-        className="button button--primary"
+        className={cn("button button--primary", PLATE_PRIMARY_BUTTON, "w-fit")}
         disabled={!agreed || pending}
         onClick={() => void grant()}
         type="button"

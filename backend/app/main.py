@@ -56,6 +56,10 @@ from app.modules.engineering_summary_demo.public import (
     ENGINEERING_SUMMARY_DEMO_FEATURE,
     build_engineering_summary_demo_registration,
 )
+from app.modules.fitness_tracker.public import (
+    build_fitness_tracker_registration,
+    build_fitness_tracker_service,
+)
 from app.modules.identity.public import build_identity_registration
 from app.modules.patient_accounts.public import (
     build_patient_account_service,
@@ -70,6 +74,10 @@ from app.modules.provenance.public import build_provenance_registration, build_p
 from app.modules.self_care.guidance_contracts import GuidanceProvider
 from app.modules.self_care.public import build_guidance_service, build_self_care_registration
 from app.modules.sessions.public import build_sessions_registration
+from app.modules.symptom_checker.public import (
+    build_symptom_checker_registration,
+    build_symptom_checker_service,
+)
 from app.shared.feature_flags import (
     ConfigurationFeatureFlagProvider,
     FeatureFlag,
@@ -134,6 +142,7 @@ def create_app(
         patient_account_service = build_patient_account_service(
             database=resolved_database,
             settings=resolved_settings.patient_accounts,
+            document_settings=resolved_settings.patient_documents,
         )
         patient_document_service = build_patient_document_service(
             database=resolved_database,
@@ -153,6 +162,23 @@ def create_app(
             fact_reader=patient_service,
             facts=patient_service,
             encounters=encounter_service,
+        )
+        fitness_tracker_service = build_fitness_tracker_service(
+            database=resolved_database,
+            document_settings=resolved_settings.patient_documents,
+            guidance_settings=resolved_settings.guidance,
+            patients=patient_service,
+            facts_reader=patient_service,
+            facts_writer=patient_service,
+            consent=consent_service,
+        )
+        symptom_checker_service = build_symptom_checker_service(
+            database=resolved_database,
+            guidance_settings=resolved_settings.guidance,
+            patients=patient_service,
+            facts_reader=patient_service,
+            facts_writer=patient_service,
+            consent=consent_service,
         )
         engineering_content_enabled = resolved_settings.environment in {
             Environment.LOCAL,
@@ -223,6 +249,14 @@ def create_app(
                 authenticator=patient_account_service,
             ),
             build_encounters_registration(service=encounter_service),
+            build_fitness_tracker_registration(
+                service=fitness_tracker_service,
+                authenticator=patient_account_service,
+            ),
+            build_symptom_checker_registration(
+                service=symptom_checker_service,
+                authenticator=patient_account_service,
+            ),
             build_provenance_registration(
                 service=provenance_service,
                 authenticator=patient_account_service,

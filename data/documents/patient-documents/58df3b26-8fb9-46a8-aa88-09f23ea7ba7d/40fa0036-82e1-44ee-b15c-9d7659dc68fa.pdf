@@ -1,0 +1,35 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Length 617 >>
+stream
+BT
+/F1 11 Tf
+54 750 Td
+15 TL
+(BASELINE HEALTH PANEL - 30 NOV 2024) Tj
+T* (===================================) Tj
+T* (Patient: Ashish Sharma \(25M, ID: SS-ASHISH-25M\)) Tj
+T* () Tj
+T* (Complete Blood Count: Hb 14.4 g/dL | WBC 6,900 /uL | Platelets 2.4 Lakh/uL) Tj
+T* (25-OH Vitamin D \(Serum\): 15.8 ng/mL [Deficient < 20]) Tj
+T* (Lipid Profile: Total Cholesterol 208 mg/dL | LDL 134 mg/dL | HDL 43 mg/dL | TG 172 mg/dL) Tj
+T* (Fasting Blood Glucose: 94 mg/dL | Blood Pressure: 126/82 mmHg | Weight: 82.4 kg) Tj
+T* (Advice: Vitamin D3 60,000 IU weekly x 8 weeks, brisk walking, reduced late-night fried snacks.) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+979
+%%EOF

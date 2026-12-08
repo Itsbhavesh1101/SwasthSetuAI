@@ -71,3 +71,15 @@ it("shows one generic login error and never repopulates password", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(/could not sign you in/i);
   expect(screen.getByLabelText(/^password/i)).toHaveValue("");
 });
+
+it("shows confirmation banner on login when redirected after account deletion", () => {
+  window.history.replaceState({}, "", "/login?deleted=1");
+  try {
+    render(<LoginPage />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /your account and all health data have been permanently deleted/i,
+    );
+  } finally {
+    window.history.replaceState({}, "", "/");
+  }
+});
